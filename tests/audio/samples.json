@@ -1,0 +1,18 @@
+[
+  {"file": "jfk.wav", "language": "en", "reference": "And so, my fellow Americans, ask not what your country can do for you, ask what you can do for your country.",
+   "expect_any": ["country", "americans"], "note": "Public-domain JFK clip (from faster-whisper test data). Included."},
+  {"file": "en_sample.wav", "language": "en", "reference": "My name is Asha. I live in Hyderabad and I work on a software project.",
+   "expect_any": ["asha"], "vocabulary": ["Asha", "software"], "note": "Record yourself. Proper-noun check."},
+  {"file": "hi_sample.wav", "language": "hi", "reference": "मेरा नाम आशा है। मैं हैदराबाद में रहता हूँ।",
+   "expect_any": ["नाम", "हैदराबाद"], "note": "Record yourself."},
+  {"file": "te_sample.wav", "language": "te", "reference": "నా పేరు ఆశా. నేను హైదరాబాద్‌లో ఉంటాను.",
+   "expect_any": ["పేరు", "హైదరాబాద్"], "note": "Record yourself."},
+  {"file": "ta_sample.wav", "language": "ta", "reference": "என் பெயர் ஆஷா. நான் சென்னையில் வசிக்கிறேன்.",
+   "expect_any": ["பெயர்", "சென்னை"], "note": "Record yourself."},
+  {"file": "kn_sample.wav", "language": "kn", "reference": "ನನ್ನ ಹೆಸರು ಆಶಾ. ನಾನು ಬೆಂಗಳೂರಿನಲ್ಲಿ ವಾಸಿಸುತ್ತೇನೆ.",
+   "expect_any": ["ಹೆಸರು", "ಬೆಂಗಳೂರು"], "note": "Record yourself."},
+  {"file": "ml_sample.wav", "language": "ml", "reference": "എന്റെ പേര് ആശ. ഞാൻ കൊച്ചിയിലാണ് താമസിക്കുന്നത്.",
+   "expect_any": ["പേര്", "കൊച്ചി"], "note": "Record yourself."},
+  {"file": "mixed_hi_en.wav", "language": null, "reference": "Hello, मेरा नाम Asha है. I work on a software project.",
+   "expect_any": ["asha", "नाम", "name"], "vocabulary": ["Asha", "software"], "note": "Record yourself. Code-mixed; auto-detect."}
+]

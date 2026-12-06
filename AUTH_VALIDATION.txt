@@ -1,0 +1,16 @@
+VoxFlow 3.1 authentication validation
+
+Passed: 24 tests covering account creation, password hashing, expiration, revocation,
+invitation enforcement, secure cookies, cross-origin rejection, login throttling,
+unauthenticated HTTP and WebSocket denial, ownership isolation for recordings,
+versions and vocabulary, analytics isolation, database upgrade, existing CRUD,
+recognition safeguards and mocked Sarvam adapter protocol.
+One translation endpoint test was excluded from the final run after an earlier run
+failed because indic_transliteration is not installed in this environment.
+Python source compilation and JavaScript syntax checks passed.
+
+Not verified here: actual Sarvam connection, live microphone, real translation,
+Windows launch, PostgreSQL instance, browser rendering/end-to-end and full model-dependent
+suite. The prior release's validation report is historical, not evidence for this build.
+Authentication has not been independently security audited. The local per-process
+limits are not hard provider billing caps. No email verification or password reset.

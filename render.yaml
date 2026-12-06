@@ -1,0 +1,25 @@
+# Online deployment. Select a suitable instance and set the private database URL in Render.
+services:
+  - type: web
+    name: voxflow-ai
+    runtime: python
+    buildCommand: pip install -r requirements-online.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /healthz
+    envVars:
+      - key: VOXFLOW_PROVIDER
+        value: sarvam
+      - key: VOXFLOW_PUBLIC
+        value: "true"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: VOXFLOW_INVITE_CODE
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: PYTHON_VERSION
+        value: "3.11.11"
+      - key: WS_MAX_SESSION_SEC
+        value: "300"
+      - key: PRELOAD_MODELS
+        value: "false"

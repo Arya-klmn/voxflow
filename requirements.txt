@@ -1,0 +1,11 @@
+fastapi>=0.115
+uvicorn[standard]>=0.30
+sqlalchemy>=2.0
+psycopg2-binary>=2.9
+pydantic>=2.7
+numpy>=1.26
+faster-whisper>=1.1        # Whisper on CTranslate2; also ships the Silero VAD ONNX model
+ctranslate2>=4.4           # NLLB translation runtime (also used by faster-whisper)
+onnxruntime>=1.17          # runs Silero VAD
+tokenizers>=0.19           # NLLB tokenizer (no PyTorch/transformers needed at runtime)
+indic-transliteration>=2.3 # Roman transliteration of Indic scripts

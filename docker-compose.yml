@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: voxflow
+      POSTGRES_PASSWORD: voxflow
+      POSTGRES_DB: voxflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U voxflow"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      args:
+        WHISPER_MODEL: small
+        WITH_TRANSLATION: "1"     # set to "0" for a much smaller/faster build without translation
+    environment:
+      DATABASE_URL: postgresql://voxflow:voxflow@db:5432/voxflow
+      WHISPER_MODEL: small
+      LOG_FORMAT: json
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

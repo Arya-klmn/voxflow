@@ -1,0 +1,30 @@
+VOXFLOW - REPAIRED WINDOWS BUILD
+
+Start: double-click START_VOXFLOW.bat after extracting. It runs setup as needed,
+uses the venv Python directly (no PowerShell activation), and opens localhost.
+Stop old server before starting. Copy your existing transcriptions.db into the
+new folder with the old server stopped if you want to preserve your history.
+
+Changes:
+- Windows setup, server launcher, separate retryable translation installer.
+- Small multilingual Whisper (CPU INT8) selected by the Windows launcher.
+- Confidence/confirmation-based automatic language selection and per-utterance
+  configuration snapshots; manual Telugu remains forced.
+- Wrong-script and repeated phrase rejection; language-scoped decoder context.
+- Bounded audio window, Indic Unicode agreement normalization.
+- Ignore stale unsupported browser model settings; clear rejected tentative text.
+- Translation installer checks required assets and stages model conversion.
+- Original UI, CRUD, database migration, PDF export, and deployment files retained.
+
+Verification in Linux environment:
+- Python source compilation passed.
+- 21 tests passed: recognition safeguards, agreement, fake Whisper wrapper, migration.
+- 6 tests passed: selected language/translation logic (fake translation backend).
+- 7 CRUD API tests passed before translation API test failed due to missing
+  indic_transliteration dependency. Dependency downloads failed due to unavailable
+  network/DNS. Full suite not completed.
+- Windows batch launchers, real microphone and model downloads/conversion not tested.
+- Real recognition accuracy, translation accuracy and latency not measured.
+- Model weights are not bundled. Setup needs internet and several GB of storage.
+- Script/repetition guards can reject valid unusual or mixed-language speech.
+  They do not guarantee Telugu accuracy; Small may run slower on CPU than Base.

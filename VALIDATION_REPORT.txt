@@ -1,0 +1,27 @@
+VoxFlow 3.0 validation
+Python compileall: passed for app, scripts and tests.
+Node syntax check: passed for all frontend JS modules.
+Focused regression suite: 23 passed (includes mocked Telugu realtime provider partial/final + translation, recognition guards, agreement, migration, parsing).
+Full pytest: 53 passed, 10 failed, 9 skipped. Failures involved missing indic_transliteration, faster_whisper and Silero dependencies; translation tests also failed when missing transliteration prevented responses. Real-model tests skipped. This does not establish a fully passing suite.
+Cloud mode: mocked protocol test only. No API key available, so real provider authorization, actual speech accuracy, live latency and translation not verified.
+Offline mode: no local model weights, faster-whisper or ONNX runtime available. No audio accuracy benchmarking or Windows execution verified.
+UI: JS syntax verified, no visual browser or microphone testing in this run.
+Changes: app/services/sarvam.py (new), app/main.py, app/api/ws.py, app/api/system.py, app/services/translation.py, app/services/speech_recognition.py, app/services/session.py, app/static/js/recorder.js, app/static/js/views/live.js, app/static/js/main.js, app/static/css/app.css, scripts/prepare_models.py, scripts/start_online.py, START_ONLINE.bat, START_VOXFLOW.bat, SETUP_VOXFLOW.bat, RUN_TESTS.bat, requirements-online.txt, tests/test_sarvam_adapter.py, .gitignore, START_HERE.md, README.md.
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[te-\u0c28\u0c3e \u0c2a\u0c47\u0c30\u0c41 \u0c06\u0c30\u0c4d\u0c2f.-Na peru arya.] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[hi-\u092e\u0947\u0930\u093e \u0928\u093e\u092e \u0906\u0930\u094d\u092f \u0939\u0948-Mera nama arya hai] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[kn-\u0ca8\u0ca8\u0ccd\u0ca8 \u0cb9\u0cc6\u0cb8\u0cb0\u0cc1 \u0c86\u0cb0\u0ccd\u0caf-Nanna hesaru arya] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[hi-Hello, \u092e\u0947\u0930\u093e \u0928\u093e\u092e Arya \u0939\u0948-Hello, mera nama Arya hai] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_streaming_pipeline.py::test_full_session_partials_then_finals_without_duplicates - AssertionError: assert ('ready' == 'ready'
+  
+    ready and 'energy' == 'silero'
+  
+  - silero
+  + energy)
+FAILED tests/test_streaming_pipeline.py::test_translation_is_async_per_final_and_never_for_partials - AssertionError: assert 0 == 3
+ +  where 0 = len([])
+ +  and   3 = len([{'id': '39368596-1', 'language': 'en', 'romanized': None, 'text': 'And so, my fellow Americans,', ...}, {'id': '39368...language': 'en', 'romanized': None, 'text': 'your country can do for you, ask what you can do for your country.', ...}])
+FAILED tests/test_v21_features.py::test_transliterate_endpoint - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_vad_real_audio.py::test_silero_is_used_and_separates_speech_from_silence_and_noise - AssertionError: bundled Silero model should load (no PyTorch needed)
+assert False
+ +  where False = isinstance(<app.services.vad.EnergyVAD object at 0x7fdbd4326990>, SileroVAD)
+10 failed, 53 passed, 9 skipped in 6.30s

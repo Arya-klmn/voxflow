@@ -1,0 +1,23 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.db
+*.sqlite
+.pytest_cache/
+/models/
+/tests/e2e/shots/
+
+.venv-online/
+
+# Never commit local credentials, database files, or personal recordings.
+.env.*
+!.env.example
+*.sqlite3
+*.db-*
+*.sqlite-*
+*.sqlite3-*
+*.pem
+*.key
+/tests/audio/*.wav
+!/tests/audio/jfk.wav

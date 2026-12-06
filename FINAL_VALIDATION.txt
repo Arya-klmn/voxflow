@@ -1,0 +1,23 @@
+VoxFlow 3.1.1 validation
+Focused suite: 34 passed, 1 deselected (transliteration dependency unavailable).
+Includes account isolation, invitations, password change, logout-all, expiry, unauthorized WebSockets, simulated Sarvam partial/final/translation, online startup, private credentials, CRUD and migrations.
+Full suite: 63 passed, 8 failed, 9 skipped.
+Remaining failures: unavailable faster_whisper, indic_transliteration and Silero VAD runtime/model. Real local model tests skipped. No live Sarvam calls (no user key). Windows launcher and browser end-to-end tests not executed. Python compilation and JS syntax checks passed. Not an independent security audit.
+tests/test_vad_real_audio.py:13: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_languages_and_text.py::test_whisper_support_flags_match_the_installed_whisper_tokenizer - ModuleNotFoundError: No module named 'faster_whisper'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[te-\u0c28\u0c3e \u0c2a\u0c47\u0c30\u0c41 \u0c06\u0c30\u0c4d\u0c2f.-Na peru arya.] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[hi-\u092e\u0947\u0930\u093e \u0928\u093e\u092e \u0906\u0930\u094d\u092f \u0939\u0948-Mera nama arya hai] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[kn-\u0ca8\u0ca8\u0ccd\u0ca8 \u0cb9\u0cc6\u0cb8\u0cb0\u0cc1 \u0c86\u0cb0\u0ccd\u0caf-Nanna hesaru arya] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_languages_and_text.py::test_romanization_is_transliteration_not_translation[hi-Hello, \u092e\u0947\u0930\u093e \u0928\u093e\u092e Arya \u0939\u0948-Hello, mera nama Arya hai] - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_streaming_pipeline.py::test_full_session_partials_then_finals_without_duplicates - AssertionError: assert ('ready' == 'ready'
+  
+    ready and 'energy' == 'silero'
+  
+  - silero
+  + energy)
+FAILED tests/test_v21_features.py::test_transliterate_endpoint - ModuleNotFoundError: No module named 'indic_transliteration'
+FAILED tests/test_vad_real_audio.py::test_silero_is_used_and_separates_speech_from_silence_and_noise - AssertionError: bundled Silero model should load (no PyTorch needed)
+assert False
+ +  where False = isinstance(<app.services.vad.EnergyVAD object at 0x7f2adcc77110>, SileroVAD)
+8 failed, 63 passed, 9 skipped in 10.96s

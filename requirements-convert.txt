@@ -1,0 +1,6 @@
+# Only needed ONCE, on the machine that converts NLLB-200 to CTranslate2 (scripts/prepare_models.py --translation).
+# Not needed at runtime and not installed in the final Docker image.
+torch>=2.2
+transformers>=4.40,<5
+sentencepiece>=0.2
+ctranslate2>=4.4
