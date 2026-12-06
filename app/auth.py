@@ -81,8 +81,12 @@ def local_request(request):
             and request.client.host in ('127.0.0.1','::1','testclient')
             and not request.headers.get('x-forwarded-for') and not request.headers.get('forwarded'))
 
-def invite_required(request):
-    return bool(os.getenv('VOXFLOW_INVITE_CODE','').strip()) or not local_request(request)
+def registration_policy(request):
+    # Public signup is opt-in. It never bypasses login or changes ownership.
+    if os.getenv('VOXFLOW_OPEN_SIGNUP', '').strip().lower() in ('1', 'true', 'yes'):
+        return True, False
+    has_invite = bool(os.getenv('VOXFLOW_INVITE_CODE', '').strip())
+    return has_invite or local_request(request), has_invite or not local_request(request)
 
 class Credentials(BaseModel):
     email: str = Field(min_length=3,max_length=254)
@@ -123,14 +127,16 @@ def throttle(request, email):
 
 @router.get('/options')
 def options(request: Request):
-    return {'invite_required':invite_required(request),'registration_open':bool(os.getenv('VOXFLOW_INVITE_CODE','').strip()) or local_request(request)}
+    registration_open, invite_required = registration_policy(request)
+    return {'invite_required': invite_required, 'registration_open': registration_open}
 
 @router.post('/register',status_code=201)
 def register(body: Credentials, request: Request):
     email = email_value(body.email)
     throttle(request,email)
     invite = os.getenv('VOXFLOW_INVITE_CODE','').strip()
-    if invite_required(request) and (not invite or not hmac.compare_digest(invite.encode(),body.invite_code.encode())):
+    registration_open, invite_required = registration_policy(request)
+    if not registration_open or (invite_required and not hmac.compare_digest(invite.encode(),body.invite_code.encode())):
         raise HTTPException(403,'Registration requires a valid invitation code.')
     if len(body.password)<12: raise HTTPException(422,'Use at least 12 characters for your password.')
     if len(body.password.encode('utf-8'))>256: raise HTTPException(422,'Password is too long.')

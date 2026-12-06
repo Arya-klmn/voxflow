@@ -49,7 +49,10 @@ def test_isolation(client):
 
 def test_public_invite_and_secure_cookie(client,monkeypatch):
     monkeypatch.setenv('VOXFLOW_PUBLIC','true')
+    monkeypatch.delenv('VOXFLOW_OPEN_SIGNUP', raising=False)
+    monkeypatch.delenv('VOXFLOW_INVITE_CODE', raising=False)
     public=TestClient(client.app,base_url='https://example.test')
+    assert public.get('/api/auth/options').json()=={'registration_open':False,'invite_required':True}
     assert create(public).status_code==403
     monkeypatch.setenv('VOXFLOW_INVITE_CODE','private-invite-code')
     assert create(public,invite_code='wrong').status_code==403
@@ -98,3 +101,22 @@ def test_logout_all_and_websocket_origin(client):
     assert client.post('/api/auth/logout-all',headers={'origin':'https://evil.test'}).status_code==403
     assert client.post('/api/auth/logout-all').status_code==200
     assert other.get('/api/auth/me').status_code==401
+
+
+def test_public_open_signup_does_not_require_invite_or_bypass_auth(client, monkeypatch):
+    monkeypatch.setenv('VOXFLOW_PUBLIC', 'true')
+    monkeypatch.setenv('VOXFLOW_OPEN_SIGNUP', 'true')
+    monkeypatch.setenv('VOXFLOW_INVITE_CODE', 'former-invite-code')
+    first = TestClient(client.app, base_url='https://example.test')
+    second = TestClient(client.app, base_url='https://example.test')
+    assert first.get('/api/auth/options').json() == {'registration_open': True, 'invite_required': False}
+    assert first.get('/api/transcriptions').status_code == 401
+    registration = create(first)
+    assert registration.status_code == 201
+    assert 'Secure' in registration.headers['set-cookie']
+    r = first.post('/api/transcriptions', json={'text': 'Only mine', 'language': 'en'})
+    assert r.status_code == 201
+    monkeypatch.delenv('VOXFLOW_INVITE_CODE')
+    assert create(second, email='third@example.com').status_code == 201
+    assert second.get('/api/transcriptions').json()['total'] == 0
+    assert second.get(f"/api/transcriptions/{r.json()['id']}").status_code == 404

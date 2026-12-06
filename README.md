@@ -18,7 +18,7 @@ For other platforms and environment settings, see [the startup guide](FINAL_STAR
 
 - **Hosted mode:** Sarvam Saaras v4 via its [Realtime Streaming API](https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/realtime-streaming). This is not self-hosted.
 - **Self-hosted option:** Faster-Whisper via the [local engine guide](LOCAL_ENGINE.md). Mixed-language accuracy and latency have not been validated on the target machine.
-- **Cloud:** A [Render blueprint](render.yaml) configures the hosted mode. Set the private environment variables in Render and use PostgreSQL and HTTPS. There is no verified deployed URL yet.
+- **Cloud:** A [Render blueprint](render.yaml) configures the hosted mode. Set the private environment variables in Render and use PostgreSQL and HTTPS. To allow signup without an invite on a public deployment, explicitly set `VOXFLOW_OPEN_SIGNUP=true`. Leave it off for invitation-only signup. Open signup can consume your Sarvam credits.
 
 See [validation results](FINAL_VALIDATION.txt) for automated checks and their limits. Those checks do not establish live Sarvam connectivity, accuracy, latency, a production security audit, or successful cloud deployment.
 
