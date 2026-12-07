@@ -22,11 +22,31 @@ const ALIASES = { dashboard: "overview" };  // links from v2.0 keep working
 
 const mainEl = document.getElementById("view");
 const appEl = document.getElementById("app");
+const sidebarEl = document.getElementById("sidebar");
+const contentEl = document.getElementById("content");
+const menuBtn = document.getElementById("menu-btn");
+const closeNavBtn = document.getElementById("nav-close");
+const narrowViewport = window.matchMedia("(max-width: 860px)");
 let cleanup = null;
 
-function setNav(open) {
+function setNav(open, restoreFocus = true) {
+  const wasOpen = appEl.classList.contains("nav-open");
+  const focusInSidebar = sidebarEl.contains(document.activeElement);
+  open = open && narrowViewport.matches;
   appEl.classList.toggle("nav-open", open);
-  document.getElementById("menu-btn").setAttribute("aria-expanded", String(open));
+  sidebarEl.inert = narrowViewport.matches && !open;
+  contentEl.inert = open;
+  menuBtn.setAttribute("aria-expanded", String(open));
+  if (open) {
+    sidebarEl.setAttribute("role", "dialog");
+    sidebarEl.setAttribute("aria-modal", "true");
+    closeNavBtn.focus();
+  } else {
+    sidebarEl.removeAttribute("role");
+    sidebarEl.removeAttribute("aria-modal");
+    if (wasOpen && restoreFocus) (narrowViewport.matches ? menuBtn : mainEl).focus();
+    if (!wasOpen && narrowViewport.matches && focusInSidebar) menuBtn.focus();
+  }
 }
 
 function route() {
@@ -42,12 +62,14 @@ function route() {
     on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
   document.title = `${r.label} · VoxFlow`;
-  setNav(false);
+  const focusView = appEl.classList.contains("nav-open");
+  setNav(false, false);
   try { cleanup = r.view.mount(mainEl); }
   catch (e) {
     console.error(e);
     mainEl.append(h("div", { class: "card empty" }, icon("triangle-alert"), h("b", {}, "This page could not be displayed"), h("span", {}, "Reload the page; if it keeps happening, check the browser console.")));
   }
+  if (focusView) mainEl.focus({ preventScroll: true });
   window.scrollTo(0, 0);
   paintRecDot();
 }
@@ -77,7 +99,16 @@ function paintEngine() {
 function buildShell() {
   const nav = document.getElementById("nav");
   Object.entries(ROUTES).forEach(([name, r], i) => {
-    nav.append(h("a", { href: `#/${name}`, "data-route": name, title: `${r.label} (Alt+${i + 1})` }, icon(r.icon), r.label));
+    const link = h("a", { href: `#/${name}`, "data-route": name, title: `${r.label} (Alt+${i + 1})` }, icon(r.icon), r.label);
+    link.addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      // Clicking the current route does not dispatch a hashchange.
+      if (appEl.classList.contains("nav-open") && link.hash === location.hash) {
+        setNav(false, false);
+        mainEl.focus({ preventScroll: true });
+      }
+    });
+    nav.append(link);
   });
   paintEngine();
   // models load in the background after start-up: refresh the status until everything settles
@@ -95,18 +126,36 @@ function buildShell() {
   paintTheme();
   themeBtn.addEventListener("click", () => { setSetting({ theme: document.documentElement.dataset.theme === "dark" ? "light" : "dark" }); paintTheme(); });
   document.getElementById("shortcuts-btn").prepend(icon("keyboard"));
-  document.getElementById("shortcuts-btn").addEventListener("click", showShortcuts);
+  document.getElementById("shortcuts-btn").addEventListener("click", () => {
+    setNav(false);
+    showShortcuts();
+  });
   const newBtn = document.getElementById("new-btn");
   newBtn.prepend(icon("plus"));
-  newBtn.addEventListener("click", live.liveActions.newTranscription);
-  const menuBtn = document.getElementById("menu-btn");
+  newBtn.addEventListener("click", () => {
+    setNav(false);
+    live.liveActions.newTranscription();
+  });
   menuBtn.append(icon("menu"));
   menuBtn.addEventListener("click", () => setNav(!appEl.classList.contains("nav-open")));
+  closeNavBtn.addEventListener("click", () => setNav(false));
   document.getElementById("scrim").addEventListener("click", () => setNav(false));
+  narrowViewport.addEventListener("change", () => setNav(false));
 }
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && appEl.classList.contains("nav-open")) setNav(false);
+  if (appEl.classList.contains("nav-open")) {
+    if (e.key === "Escape") { e.preventDefault(); setNav(false); return; }
+    if (e.key === "Tab") {
+      const controls = sidebarEl.querySelectorAll("button:not(:disabled), a[href]");
+      const first = controls[0], last = controls[controls.length - 1];
+      if (e.shiftKey ? document.activeElement === first : document.activeElement === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    }
+    return;
+  }
   if (!e.altKey || e.ctrlKey || e.metaKey) return;
   const num = /^Digit([1-7])$/.exec(e.code);
   if (num) { e.preventDefault(); location.hash = `#/${Object.keys(ROUTES)[Number(num[1]) - 1]}`; return; }

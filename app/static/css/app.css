@@ -67,7 +67,9 @@ a { color: inherit; }
 /* ---------------- shell ---------------- */
 .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100%; }
 .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 6px;
+  overflow-y: auto; overscroll-behavior: contain;
   padding: 20px 12px 14px; background: var(--side-bg); color: var(--side-text); z-index: 30; }
+.sidebar .nav-close { display: none; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 16px; }
 .brand-mark { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; background: var(--mari); color: var(--aub); flex: none; }
 .brand-name { font-size: 16px; font-weight: 650; letter-spacing: -.02em; line-height: 1.15; }
@@ -328,8 +330,14 @@ a { color: inherit; }
 }
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { position: fixed; inset: 0 auto 0 0; width: 272px; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
-  .app.nav-open .sidebar { transform: none; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; height: auto; width: min(272px, 100%);
+    padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(14px, env(safe-area-inset-bottom));
+    visibility: hidden; transform: translateX(-100%); transition: transform .2s ease; box-shadow: var(--shadow-lg); }
+  .app.nav-open .sidebar { visibility: visible; transform: none; }
+  .sidebar .nav-close { display: inline-flex; align-self: flex-end; }
+  .sidebar .nav-close, .sidebar .side-btn, .sidebar .nav a, .topbar #menu-btn { min-height: 44px; }
+  .topbar #menu-btn { min-width: 44px; }
+  body:has(.app.nav-open) { overflow: hidden; }
   .app.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 25; background: rgba(26, 7, 2, .45); }
   .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; z-index: 20; padding: 10px 14px; background: var(--side-bg); color: var(--side-text); }
   .topbar .brand { padding: 0; } .topbar .btn { background: transparent; color: var(--side-text); border-color: rgba(221, 227, 232, .2); box-shadow: none; }
