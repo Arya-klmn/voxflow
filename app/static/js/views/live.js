@@ -4,7 +4,7 @@ import { LiveSession } from "../recorder.js";
 import { lang, langLabel, langName, languages, setSetting, state, translationReady } from "../state.js";
 import { Waveform } from "../waveform.js";
 import { clear, confirmDialog, copyText, fmtMs, fmtTimer, h, icon, menu, toast } from "../ui.js";
-import { exportPdf, exportTxt, offerVocabulary } from "./transcript.js";
+import { exportJson, exportPdf, exportTxt, offerVocabulary } from "./transcript.js";
 
 const live = {
   session: null, segs: new Map(), order: [], partial: null,
@@ -291,6 +291,7 @@ export function mount(root) {
     const t = { ...currentAsTranscript(), created_at: new Date().toISOString() };
     menu(anchor, [
       { label: "Download TXT", icon: "file-text", onClick: () => exportTxt(t) },
+      { label: "Download JSON", icon: "file-text", onClick: () => exportJson(t) },
       { label: "Export PDF (print dialog)", icon: "printer", onClick: () => exportPdf(t) },
     ]);
   }

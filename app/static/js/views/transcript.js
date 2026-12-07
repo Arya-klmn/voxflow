@@ -1,4 +1,4 @@
-/** Shared transcript actions: view, edit (with version history), delete, copy, TXT and PDF export,
+/** Shared transcript actions: view, edit (with version history), delete, copy, TXT, JSON and PDF export,
  * and "teach these words" vocabulary suggestions after a manual correction. */
 import { api } from "../api.js";
 import { invalidateVocabulary, lang, langLabel, langName, languages, translationReady, vocabulary } from "../state.js";
@@ -30,6 +30,18 @@ export function transcriptAsHtml(t) {
   );
 }
 
+export function transcriptAsJson(t) {
+  const fields = [
+    "title", "text", "language", "target_language", "translated_text",
+    "romanized_text", "duration_seconds", "created_at", "updated_at",
+  ];
+  // Export a portable transcript, not database IDs or account metadata.
+  const record = Object.fromEntries(fields.map((key) => [key, t[key] ?? null]));
+  return JSON.stringify({ format_version: 1, ...record }, null, 2) + "\n";
+}
+
+export const exportJson = (t) =>
+  downloadText(`${safeName(t.title)}.json`, transcriptAsJson(t), "application/json");
 export const exportTxt = (t) => downloadText(`${safeName(t.title)}.txt`, transcriptAsText(t));
 export const exportPdf = (t) => printHtml(transcriptAsHtml(t));
 
@@ -44,6 +56,7 @@ export function copyMenu(anchor, t) {
 export function downloadMenu(anchor, t) {
   menu(anchor, [
     { label: "Download TXT", icon: "file-text", onClick: () => exportTxt(t) },
+    { label: "Download JSON", icon: "file-text", onClick: () => exportJson(t) },
     { label: "Export PDF (print dialog)", icon: "printer", onClick: () => exportPdf(t) },
   ]);
 }
