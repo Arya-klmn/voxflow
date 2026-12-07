@@ -31,6 +31,16 @@ export class LiveSession extends EventTarget {
 
   async start() {
     if (this.state !== "idle") return;
+    if (globalThis.isSecureContext === false || !globalThis.navigator?.mediaDevices?.getUserMedia) {
+      this.emit("error", {
+        code: "mic",
+        fatal: true,
+        message: globalThis.isSecureContext === false
+          ? "Microphone recording requires HTTPS or localhost. Open the secure address and try again."
+          : "This browser does not support microphone recording. Try an up-to-date browser.",
+      });
+      return;
+    }
     this._set("connecting");
     this._intentional = false;
     try {
@@ -51,12 +61,14 @@ export class LiveSession extends EventTarget {
         return this.start();
       }
       const denied = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+      const busy = e && (e.name === "NotReadableError" || e.name === "AbortError");
       const missing = e && (e.name === "NotFoundError" || e.name === "OverconstrainedError");
       this.emit("error", {
         code: "mic",
         fatal: true,
         message: denied ? "Microphone access was blocked. Allow it in your browser's site settings and try again."
           : missing ? "No microphone was found. Connect one and try again."
+          : busy ? "The microphone is unavailable. Close any app using it and check your system microphone settings."
           : "The microphone could not be started.",
       });
       return;
