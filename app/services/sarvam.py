@@ -11,6 +11,7 @@ from . import languages, transliteration
 from .translation import TranslationUnavailable
 
 log = logging.getLogger(__name__)
+STOP_ACK_TIMEOUT_SECONDS = 15
 
 
 def safe_romanize(text, lang):
@@ -43,10 +44,11 @@ class SarvamTranslation:
                 try:
                     response = client.post('https://api.sarvam.ai/translate', headers={'api-subscription-key': self.key}, json={'input': sentence, 'source_language_code': self.mapping[src_nllb], 'target_language_code': self.mapping[tgt_nllb], 'model': 'sarvam-translate:v1', 'mode': 'formal'})
                     response.raise_for_status()
-                    text = response.json()['translated_text'].strip()
-                    if not text:
-                        raise ValueError('empty translation')
-                    results.append(text)
+                    payload = response.json()
+                    text = payload.get('translated_text') if isinstance(payload, dict) else None
+                    if not isinstance(text, str) or not text.strip():
+                        raise ValueError('invalid translation response')
+                    results.append(text.strip())
                 except (httpx.HTTPError, KeyError, ValueError) as exc:
                     raise TranslationUnavailable('Cloud translation failed; check key, quota and network.') from exc
         return results
@@ -77,7 +79,6 @@ async def stream(ws, source, target, translate, *, key, translator, metrics, str
     tasks = set()
     lock = asyncio.Lock()
     stopping = asyncio.Event()
-    done = asyncio.Event()
     source_setting = source
     target_setting = target
     translate_setting = translate
@@ -123,7 +124,9 @@ async def stream(ws, source, target, translate, *, key, translator, metrics, str
                     elif msg.get('text'):
                         m=json.loads(msg['text']); kind=m.get('type')
                         if kind=='stop':
-                            stopping.set(); await remote.send(json.dumps({'event':'end'})); await done.wait(); return
+                            stopping.set()
+                            await remote.send(json.dumps({'event':'end'}))
+                            return
                         if kind=='ping':
                             await send({'type':'pong','t':m.get('t')})
                             await remote.send(json.dumps({'event':'ping'}))
@@ -170,19 +173,30 @@ async def stream(ws, source, target, translate, *, key, translator, metrics, str
                     elif event=='error':
                         fatal=bool(m.get('is_fatal'))
                         await send({'type':'error','code':'provider_error','message':'Speech provider reported '+str(m.get('code','an error'))+'. Check API key, quota and network.','fatal':fatal})
-                        if fatal: return
-                    elif event=='session.end': break
-                done.set()
+                        if fatal:
+                            return 'fatal'
+                    elif event=='session.end':
+                        return 'acknowledged'
+                return 'closed'
             a=asyncio.create_task(upstream()); b=asyncio.create_task(downstream())
             try:
                 finished,_=await asyncio.wait({a,b},return_when=asyncio.FIRST_COMPLETED)
                 for task in finished: task.result()
-                if stopping.is_set():
-                    await asyncio.wait_for(b,15)
-                    if tasks: await asyncio.wait_for(asyncio.gather(*list(tasks),return_exceptions=True),30)
-                    await send({'type':'stopped'})
-                elif b in finished:
-                    await send({'type':'error','code':'provider_closed','message':'Speech connection ended. Start a new recording.','fatal':True})
+                if stopping.is_set() or b in finished:
+                    # Only an explicit provider acknowledgement completes a requested stop.
+                    # A normal transport close alone does not guarantee that the last
+                    # utterance was transcribed. Fatal provider errors were already sent.
+                    try:
+                        outcome = await asyncio.wait_for(b, STOP_ACK_TIMEOUT_SECONDS)
+                    except asyncio.TimeoutError:
+                        await send({'type':'error','code':'provider_stop_timeout','message':'Speech provider did not finish. The last words may be missing; start a new recording to retry.','fatal':True})
+                    else:
+                        if outcome == 'acknowledged' and stopping.is_set():
+                            if tasks:
+                                await asyncio.wait_for(asyncio.gather(*list(tasks), return_exceptions=True), 30)
+                            await send({'type':'stopped'})
+                        elif outcome != 'fatal':
+                            await send({'type':'error','code':'provider_closed','message':'Speech connection ended. The last words may be missing; start a new recording to retry.','fatal':True})
             finally:
                 for task in (a,b,*tasks):
                     if not task.done(): task.cancel()
