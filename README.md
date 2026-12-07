@@ -20,6 +20,8 @@ For other platforms and environment settings, see [the startup guide](FINAL_STAR
 - **Self-hosted option:** Faster-Whisper via the [local engine guide](LOCAL_ENGINE.md). Mixed-language accuracy and latency have not been validated on the target machine.
 - **Cloud:** A [Render blueprint](render.yaml) configures the hosted mode. Set the private environment variables in Render and use PostgreSQL and HTTPS. To allow signup without an invite on a public deployment, explicitly set `VOXFLOW_OPEN_SIGNUP=true`. Leave it off for invitation-only signup. Open signup can consume your Sarvam credits.
 
+Follow the [Render demo runbook](docs/render-demo.md) to verify speech, persistence and history before sharing the deployment.
+
 See [validation results](FINAL_VALIDATION.txt) for automated checks and their limits. Those checks do not establish live Sarvam connectivity, accuracy, latency, a production security audit, or successful cloud deployment.
 
 For a demo, say “कल सुबह client meeting है, please report भेज देना.” Watch for interim text while speaking, then save, reopen, edit and delete the transcript from History.
