@@ -87,6 +87,16 @@ def get_transcription(tid: int, request: Request, db: Session = Depends(get_db))
     return row
 
 
+MAX_VERSIONS = 20
+
+
+def _snapshot_before_change(row: Transcription) -> None:
+    # Existing versions are loaded newest first; keep room for the incoming snapshot.
+    for old in row.versions[MAX_VERSIONS - 1:]:
+        row.versions.remove(old)
+    row.versions.append(TranscriptionVersion.snapshot(row))
+
+
 @router.put("/{tid}", response_model=TranscriptionOut)
 def update_transcription(tid: int, body: TranscriptionUpdate, request: Request, db: Session = Depends(get_db)):
     row = db.scalar(select(Transcription).where(Transcription.id == tid, Transcription.account_id == request.state.account.id))
@@ -98,17 +108,11 @@ def update_transcription(tid: int, body: TranscriptionUpdate, request: Request, 
         if not (k in ("title", "text") and v is None)  # required columns
     }
     if any(getattr(row, k) != v for k, v in changes.items()):
-        row.versions.append(TranscriptionVersion.snapshot(row))  # keep the pre-edit state
-        excess = row.versions[MAX_VERSIONS:]  # newest first
-        for old in excess:
-            row.versions.remove(old)
+        _snapshot_before_change(row)
         for key, value in changes.items():
             setattr(row, key, value)
         _commit(db)
     return row
-
-
-MAX_VERSIONS = 20
 
 
 @router.get("/{tid}/versions", response_model=list[VersionOut])
@@ -125,9 +129,10 @@ def restore_version(tid: int, vid: int, request: Request, db: Session = Depends(
     version = db.get(TranscriptionVersion, vid)
     if not row or not version or version.transcription_id != tid:
         raise HTTPException(404, "Version not found")
-    row.versions.append(TranscriptionVersion.snapshot(row))  # restoring is itself undoable
-    for field in TranscriptionVersion.SNAPSHOT_FIELDS:
-        setattr(row, field, getattr(version, field))
+    restored = {field: getattr(version, field) for field in TranscriptionVersion.SNAPSHOT_FIELDS}
+    _snapshot_before_change(row)  # restoring is itself undoable
+    for field, value in restored.items():
+        setattr(row, field, value)
     _commit(db)
     return row
 
