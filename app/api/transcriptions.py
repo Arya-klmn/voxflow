@@ -33,7 +33,7 @@ def _commit(db: Session) -> None:
 @router.get("", response_model=TranscriptionList)
 def list_transcriptions(
     request: Request,
-    q: str | None = Query(None, max_length=200, description="search title, original and translated text"),
+    q: str | None = Query(None, max_length=200, description="search title, original, translated and romanized text"),
     language: str | None = Query(None, pattern=r"^[a-z]{2,3}$", description="source language code"),
     target_language: str | None = Query(None, pattern=r"^[a-z]{2,3}$"),
     created_from: datetime | None = None,
@@ -51,6 +51,7 @@ def list_transcriptions(
                 Transcription.title.ilike(like, escape="\\"),
                 Transcription.text.ilike(like, escape="\\"),
                 Transcription.translated_text.ilike(like, escape="\\"),
+                Transcription.romanized_text.ilike(like, escape="\\"),
             )
         )
     if language:
