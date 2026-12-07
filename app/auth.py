@@ -10,7 +10,9 @@ from collections import OrderedDict
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
@@ -20,7 +22,30 @@ from .models import Account, LoginSession
 COOKIE = 'voxflow_session'
 SESSION_SECONDS = 24 * 3600  # short-lived login, renewed by signing in
 ITERATIONS = 600_000
-router = APIRouter(prefix='/api/auth', tags=['account'])
+
+
+class AuthRoute(APIRoute):
+    """Do not return submitted credential values in validation errors."""
+
+    def get_route_handler(self):
+        handle = super().get_route_handler()
+
+        async def handle_auth_request(request: Request):
+            try:
+                return await handle(request)
+            except RequestValidationError:
+                # FastAPI's default validation details may contain rejected
+                # input (including nested fields or the whole body).
+                return JSONResponse(
+                    {'detail': 'Check the fields and try again.'},
+                    status_code=422,
+                )
+
+        return handle_auth_request
+
+
+router = APIRouter(prefix='/api/auth', tags=['account'], route_class=AuthRoute)
+
 
 class Limiter:
     """Bounded, process-local fixed-window rate limiter; run one worker."""
@@ -201,19 +226,29 @@ def logout(request: Request):
             db.execute(delete(LoginSession).where(LoginSession.token_hash==token_digest(token))); db.commit()
     response=JSONResponse({'ok':True}); response.delete_cookie(COOKIE,path='/',httponly=True,samesite='lax',secure=not local_request(request)); return response
 
+def _api_cache_headers(path, response):
+    if path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'no-store'
+    if path.startswith('/api/auth/'):
+        response.headers['Pragma'] = 'no-cache'
+    return response
+
+
 async def auth_http(request, call_next):
     from starlette.concurrency import run_in_threadpool
-    path=request.url.path
-    if request.method not in ('GET','HEAD','OPTIONS') and not same_origin(request):
-        return JSONResponse({'detail':'Cross-origin request rejected.'},status_code=403)
-    public=path in ('/api/auth/options','/api/auth/login','/api/auth/register','/api/auth/logout')
+    path = request.url.path
+
+    def reject(detail, status_code):
+        return _api_cache_headers(path, JSONResponse({'detail': detail}, status_code=status_code))
+
+    if request.method not in ('GET', 'HEAD', 'OPTIONS') and not same_origin(request):
+        return reject('Cross-origin request rejected.', 403)
+    public = path in ('/api/auth/options', '/api/auth/login', '/api/auth/register', '/api/auth/logout')
     if path.startswith('/api/') and not public:
-        account=await run_in_threadpool(account_for_token,request.cookies.get(COOKIE))
-        if account is None: return JSONResponse({'detail':'Sign in to continue.'},status_code=401)
-        request.state.account=account
-        if path=='/api/translate' and not request.app.state.auth_limiter.allow(('translate',account.id),30,60):
-            return JSONResponse({'detail':'Translation request limit reached. Try again shortly.'},status_code=429)
-    response=await call_next(request)
-    if path.startswith('/api/'): response.headers['Cache-Control']='no-store'
-    if path.startswith('/api/auth/'): response.headers['Pragma']='no-cache'
-    return response
+        account = await run_in_threadpool(account_for_token, request.cookies.get(COOKIE))
+        if account is None:
+            return reject('Sign in to continue.', 401)
+        request.state.account = account
+        if path == '/api/translate' and not request.app.state.auth_limiter.allow(('translate', account.id), 30, 60):
+            return reject('Translation request limit reached. Try again shortly.', 429)
+    return _api_cache_headers(path, await call_next(request))
